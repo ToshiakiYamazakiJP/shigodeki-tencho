@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>シゴデキ店長アプリ（クラウド版）</title>
+<style>
+  :root{
+    --navy:#4338ca; --teal:#0ea5e9; --bg:#eef2ff; --card:#fff;
+    --ink:#2b2e4a; --muted:#8b90b5; --line:#ebecf8;
+    --red:#f43f5e; --red-bg:#fff1f3; --yellow:#f59e0b; --yellow-bg:#fff8eb;
+    --green:#10b981; --green-bg:#e7fbf2;
+    --grad:linear-gradient(135deg,#6d5efc 0%,#8b5cf6 45%,#22d3ee 100%);
+    --appw:430px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+    background:linear-gradient(180deg,#f3f0ff,#eaf4ff);background-attachment:fixed;color:var(--ink);font-size:16px;line-height:1.5;padding-bottom:96px;}
+  /* ログイン */
+  .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
+  .login-card{background:#fff;border-radius:20px;box-shadow:0 12px 40px rgba(80,70,200,.18);border:1px solid var(--line);width:100%;max-width:360px;padding:26px 22px;}
+  .login-card .lg{text-align:center;font-size:20px;font-weight:800;color:var(--navy);}
+  .login-card .sb{text-align:center;font-size:12px;color:var(--muted);margin-bottom:18px;}
+  label{display:block;font-size:13px;font-weight:700;margin:14px 2px 6px;}
+  input,select,textarea{width:100%;padding:13px 12px;border:1.5px solid var(--line);border-radius:12px;font-size:16px;background:#fafaf7;font-family:inherit;}
+  textarea{min-height:70px;}
+  .btn-grad{display:block;width:100%;background:var(--grad);color:#fff;border:none;border-radius:12px;padding:15px;font-size:16px;font-weight:800;box-shadow:0 6px 16px rgba(109,94,252,.35);margin-top:6px;}
+  .btn-line{display:block;width:100%;background:#fff;color:var(--navy);border:1.5px solid var(--line);border-radius:12px;padding:13px;font-size:15px;font-weight:700;margin-top:10px;}
+  .btn-del{width:100%;margin-top:14px;background:#fff;color:var(--red);border:1.5px solid var(--red-bg);border-radius:12px;padding:13px;font-weight:700;}
+  .msg{margin-top:12px;font-size:13px;border-radius:10px;padding:10px 12px;display:none;}
+  .msg.err{display:block;background:var(--red-bg);color:var(--red);}
+  /* ヘッダー */
+  header{background:var(--grad);color:#fff;padding:14px 14px 12px;position:sticky;top:0;z-index:20;box-shadow:0 6px 18px rgba(109,94,252,.30);}
+  .h-wrap{max-width:var(--appw);margin:0 auto;display:flex;align-items:center;gap:10px;}
+  .h-title{flex:1;font-size:16px;font-weight:800;}
+  .h-title small{display:block;font-size:11px;font-weight:400;color:#e7e0ff;}
+  .view-picker{display:inline-flex;align-items:center;gap:6px;border:none;border-radius:10px;background:rgba(255,255,255,.92);color:var(--navy);font-size:14px;font-weight:800;padding:8px 12px;}
+  .logout{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:10px;font-size:12px;font-weight:700;padding:8px 10px;}
+  main{padding:16px 14px 0;max-width:var(--appw);margin:0 auto;}
+  .card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:0 8px 24px rgba(80,70,200,.08);border:1px solid var(--line);}
+  .sec-h{font-size:13px;font-weight:800;color:var(--navy);margin:18px 4px 8px;display:flex;align-items:center;gap:6px;}
+  .sec-h .dot{width:8px;height:8px;border-radius:50%;background:var(--grad);}
+  .muted{color:var(--muted);} .empty{text-align:center;color:var(--muted);padding:24px 10px;font-size:14px;}
+  .hello{font-size:17px;font-weight:800;color:var(--navy);} .hello small{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-top:2px;}
+  .notice{display:flex;gap:10px;padding:11px 4px;border-top:1px solid var(--line);font-size:14px;} .notice:first-child{border-top:none;}
+  .notice .nd{flex:0 0 auto;font-size:11px;color:var(--muted);font-weight:700;min-width:42px;}
+  .ach-top{display:flex;align-items:baseline;justify-content:space-between;}
+  .ach-label{font-size:13px;color:var(--muted);font-weight:700;} .ach-count{font-size:15px;font-weight:700;}
+  .ach-pct{font-size:46px;font-weight:800;line-height:1;margin:6px 0 4px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;} .ach-pct span{font-size:20px;}
+  .bar{height:16px;background:#eef0fb;border-radius:10px;overflow:hidden;margin-top:6px;} .bar>i{display:block;height:100%;background:var(--grad);border-radius:10px;}
+  .grp-title{font-size:12px;font-weight:800;color:var(--teal);margin:14px 4px 6px;}
+  .task{display:flex;align-items:flex-start;gap:12px;padding:12px 4px;border-top:1px solid var(--line);} .task:first-child{border-top:none;}
+  .check{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:2px solid #cfd6dd;background:#fff;font-size:16px;color:transparent;display:flex;align-items:center;justify-content:center;}
+  .check.done{background:linear-gradient(135deg,#10b981,#22d3ee);border-color:transparent;color:#fff;}
+  .t-body{flex:1;min-width:0;} .t-name{font-size:15px;font-weight:700;} .task.done .t-name{color:var(--muted);}
+  .t-meta{font-size:12px;color:var(--muted);margin-top:2px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+  .pill{font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;background:#eef1f4;color:#5a6878;}
+  .pill.due-over{background:var(--red-bg);color:var(--red);} .pill.due-soon{background:var(--yellow-bg);color:var(--yellow);}
+  .pill.due-ok{background:var(--green-bg);color:var(--green);} .pill.done-tag{background:var(--green-bg);color:var(--green);}
+  .pill.scope-all{background:#ede9fe;color:#7c3aed;} .pill.scope-single{background:#e0f2fe;color:#0284c7;}
+  .t-edit{flex:0 0 auto;color:var(--muted);font-size:20px;padding:2px 6px;background:none;border:none;}
+  .store-row{display:flex;align-items:center;gap:12px;padding:14px 4px;border-top:1px solid var(--line);} .store-row:first-child{border-top:none;}
+  .sr-name{flex:0 0 64px;font-weight:800;font-size:15px;} .sr-bar{flex:1;} .sr-bar .bar{height:14px;} .sr-pct{flex:0 0 54px;text-align:right;font-weight:800;font-size:17px;}
+  .seg{display:flex;flex-wrap:wrap;gap:8px;} .seg button{flex:1 1 auto;min-width:78px;padding:11px 6px;border:1.5px solid var(--line);border-radius:12px;background:#fafaf7;font-size:14px;font-weight:700;color:#5a6878;}
+  .seg button.on{background:var(--grad);color:#fff;border-color:transparent;}
+  .sub{margin-top:12px;}
+  .m-actions{display:flex;gap:10px;margin-top:22px;} .m-actions .btn-grad{flex:1;margin:0;}
+  .btn-ghost{flex:0 0 auto;background:#fff;color:var(--muted);border:1.5px solid var(--line);border-radius:12px;padding:15px 18px;font-weight:700;}
+  .store-item{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:13px 14px;font-size:15px;font-weight:700;color:var(--ink);margin-bottom:8px;}
+  .store-item.on{border-color:transparent;background:var(--grad);color:#fff;}
+  .modal-bg{position:fixed;inset:0;background:rgba(45,46,74,.5);z-index:40;display:none;align-items:flex-end;} .modal-bg.on{display:flex;}
+  .modal{background:#fff;width:100%;max-width:var(--appw);margin:0 auto;border-radius:22px 22px 0 0;padding:18px 16px 26px;max-height:92vh;overflow:auto;}
+  .modal h2{font-size:18px;margin:2px 0 10px;color:var(--navy);}
+  .scope-note{font-size:13px;font-weight:700;color:var(--navy);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:14px 0 0;}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px;}
+  nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;display:flex;box-shadow:0 -2px 16px rgba(80,70,200,.12);border-top:1px solid var(--line);max-width:var(--appw);margin:0 auto;}
+  nav.bottom button{flex:1;border:none;background:none;padding:9px 0 11px;color:var(--muted);font-size:11px;font-weight:700;}
+  nav.bottom button .ni{display:block;font-size:20px;margin-bottom:1px;opacity:.55;} nav.bottom button.on{color:var(--navy);} nav.bottom button.on .ni{opacity:1;}
+  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div class="modal-bg" id="modal"><div class="modal" id="modalBody"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ===== Supabase 接続 ===== */
+const SUPABASE_URL="https://kxdfntmvqysotrduftsh.supabase.co";
+const SUPABASE_KEY="sb_publishable_n4vxlG1eTntprPHRN3RgrQ_x4ZiEaf0";
+const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+/* ===== 状態 ===== */
+let ME=null;            // {role, store_id, full_name}
+let STORES=[];          // [{id,name}]
+let TASKS=[], NOTICES=[];
+let view={mode:"hq", storeId:null}; // hq=本部ダッシュボード / store=特定店舗
+let module="home";
+const $=id=>document.getElementById(id);
+const esc=s=>(""+s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ===== 日付・くりかえし ===== */
+const fmt=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d);};
+const todayStr=()=>fmt(new Date());
+const daysBetween=(a,b)=>Math.round((parse(b)-parse(a))/86400000);
+const wdJa=["日","月","火","水","木","金","土"];
+function isoWeek(d){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()+3-((x.getDay()+6)%7));const w1=new Date(x.getFullYear(),0,4);return x.getFullYear()+"-W"+(1+Math.round(((x-w1)/86400000-3+((w1.getDay()+6)%7))/7));}
+function cycleKey(t,ref){const d=ref||new Date();switch(t.freq){case"daily":return"d"+fmt(d);case"weekly":return"w"+isoWeek(d);case"monthlyDay":case"monthlyNth":return"m"+d.getFullYear()+"-"+(d.getMonth()+1);case"once":return"once";}}
+function isDone(t){return (t.completions||[]).includes(cycleKey(t));}
+function monthDay(y,m,day){const last=new Date(y,m+1,0).getDate();return new Date(y,m,Math.min(day,last));}
+function nthWk(y,m,nth,wd){const first=new Date(y,m,1),off=(wd-first.getDay()+7)%7;let dt=1+off+(nth-1)*7;const last=new Date(y,m+1,0).getDate();if(dt>last)dt-=7;return new Date(y,m,dt);}
+function upWeekday(f,wd){const d=new Date(f);d.setDate(d.getDate()+((wd-d.getDay()+7)%7));return d;}
+function nextDue(t){const now=new Date();now.setHours(0,0,0,0);const done=isDone(t);switch(t.freq){
+  case"daily":if(!done)return fmt(now);{const x=new Date(now);x.setDate(x.getDate()+1);return fmt(x);}
+  case"weekly":{let c=upWeekday(now,t.weekday);if(done){c=new Date(c);c.setDate(c.getDate()+7);}return fmt(c);}
+  case"monthlyDay":{let c=monthDay(now.getFullYear(),now.getMonth(),t.day);if(c<now||done)c=monthDay(now.getFullYear(),now.getMonth()+1,t.day);return fmt(c);}
+  case"monthlyNth":{let c=nthWk(now.getFullYear(),now.getMonth(),t.nth,t.nth_weekday);if(c<now||done)c=nthWk(now.getFullYear(),now.getMonth()+1,t.nth,t.nth_weekday);return fmt(c);}
+  case"once":return t.once_date;}}
+function dueState(t){if(isDone(t))return"done";const due=nextDue(t);if(!due)return"ok";const diff=daysBetween(todayStr(),due);if(diff<0)return"over";if(diff<=3)return"soon";return"ok";}
+function freqText(t){switch(t.freq){case"daily":return"毎日";case"weekly":return"毎週"+wdJa[t.weekday]+"曜";case"monthlyDay":return"毎月"+t.day+"日";case"monthlyNth":return"毎月第"+t.nth+wdJa[t.nth_weekday]+"曜";case"once":return"単発";}}
+function dueText(t){if(isDone(t))return"完了ずみ";const due=nextDue(t);if(!due)return"";const diff=daysBetween(todayStr(),due),[y,m,d]=due.split("-"),md=Number(m)+"/"+Number(d);
+  if(diff<0)return md+"（"+(-diff)+"日 過ぎています）";if(diff===0)return md+"（今日まで）";if(diff===1)return md+"（明日まで）";if(diff<=3)return md+"（あと"+diff+"日）";return md+"まで";}
+function storeName(id){const s=STORES.find(x=>x.id===id);return s?s.name:"店舗";}
+function achievement(storeId){const a=TASKS.filter(t=>t.store_id===storeId);const total=a.length,done=a.filter(isDone).length;return{done,total,pct:total?Math.round(done/total*100):0};}
+
+/* ===== 認証・起動 ===== */
+async function boot(){
+  $("root").innerHTML=`<div id="loading">読み込み中…</div>`;
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){renderLogin();return;}
+  await loadAll();
+}
+function renderLogin(msg){
+  document.body.style.padding="0";
+  $("root").innerHTML=`<div class="login-wrap"><div class="login-card">
+    <div class="lg">シゴデキ店長アプリ</div><div class="sb">クラウド版・ログイン</div>
+    <label>メールアドレス</label><input type="email" id="email" autocomplete="username">
+    <label>パスワード</label><input type="password" id="pw" autocomplete="current-password">
+    <button class="btn-grad" id="loginBtn">ログイン</button>
+    <div class="msg ${msg?'err':''}" id="lmsg">${msg||""}</div></div></div>`;
+  $("loginBtn").onclick=doLogin; $("pw").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin();});
+}
+async function doLogin(){
+  const email=$("email").value.trim(),password=$("pw").value;
+  if(!email||!password){renderLogin("メールとパスワードを入力してください。");return;}
+  $("loginBtn").textContent="ログイン中…";$("loginBtn").disabled=true;
+  const {error}=await sb.auth.signInWithPassword({email,password});
+  if(error){renderLogin("ログインできませんでした："+error.message);return;}
+  await loadAll();
+}
+async function logout(){await sb.auth.signOut();location.reload();}
+
+async function loadAll(){
+  document.body.style.padding="";document.body.style.paddingBottom="96px";
+  $("root").innerHTML=`<div id="loading">読み込み中…</div>`;
+  const {data:{user}}=await sb.auth.getUser();
+  const {data:prof}=await sb.from("profiles").select("role,store_id,full_name").eq("id",user.id).single();
+  ME={...prof,email:user.email};
+  const {data:stores}=await sb.from("stores").select("id,name").order("id");
+  STORES=stores||[];
+  if(ME.role==="manager"){view={mode:"store",storeId:ME.store_id};}
+  else{view={mode:"hq",storeId:STORES[0]?.id||null};}
+  await loadData();
+  renderApp();
+}
+async function loadData(){
+  const {data:tasks}=await sb.from("tasks").select("*").order("created_at");
+  TASKS=tasks||[];
+  const {data:notices}=await sb.from("notices").select("*").order("date",{ascending:false});
+  NOTICES=notices||[];
+}
+
+/* ===== アプリ枠 ===== */
+function renderApp(){
+  $("root").innerHTML=`
+    <header><div class="h-wrap">
+      <div class="h-title">シゴデキ店長アプリ<small id="hSub"></small></div>
+      ${ME.role==="hq"?`<button class="view-picker" id="vpick">${view.mode==="hq"?"本部":esc(storeName(view.storeId))} ▼</button>`:``}
+      <button class="logout" onclick="logout()">ログアウト</button>
+    </div></header>
+    <main id="main"></main>
+    <nav class="bottom" id="nav">
+      <button data-m="home" onclick="go('home')"><span class="ni">🏠</span>ホーム</button>
+      <button data-m="task" onclick="go('task')"><span class="ni">✅</span>タスク</button>
+      <button data-m="insta" onclick="go('insta')"><span class="ni">🎬</span>インスタ</button>
+      <button data-m="survey" onclick="go('survey')"><span class="ni">📝</span>アンケート</button>
+      <button data-m="report" onclick="go('report')"><span class="ni">📈</span>レポート</button>
+    </nav>`;
+  if(ME.role==="hq") $("vpick").onclick=openStorePicker;
+  render();
+}
+function go(m){module=m;render();}
+function render(){
+  document.querySelectorAll("#nav button").forEach(b=>b.className=b.dataset.m===module?"on":"");
+  $("hSub").textContent = ME.role==="hq"?(view.mode==="hq"?"本部モード":esc(storeName(view.storeId))+"（本部）"):esc(storeName(ME.store_id))+"・店長";
+  if($("vpick")) $("vpick").textContent=(view.mode==="hq"?"本部":storeName(view.storeId))+" ▼";
+  const m=$("main");
+  if(module==="home")m.innerHTML=renderHome();
+  else if(module==="task")m.innerHTML=renderTask();
+  else m.innerHTML=`<div class="card"><div class="empty">この機能は次のステップでクラウド対応します（いまは試作版の方をご利用ください）。</div></div>`;
+}
+
+/* ===== 店舗ピッカー（本部のみ・多店舗対応の検索つき） ===== */
+function openStorePicker(){
+  $("modalBody").innerHTML=`<h2>表示を切り替え</h2>
+    <input type="text" id="ssearch" placeholder="🔍 店舗名で検索" oninput="renderStoreList(this.value)">
+    <div id="slist" style="margin-top:12px;max-height:60vh;overflow:auto"></div>`;
+  $("modal").classList.add("on");renderStoreList("");
+}
+function renderStoreList(q){
+  q=(q||"").trim();
+  const items=[{label:"本部（全店）",mode:"hq"}].concat(STORES.filter(s=>!q||s.name.includes(q)).map(s=>({label:s.name,mode:"store",id:s.id})));
+  $("slist").innerHTML=items.map(it=>{
+    const on=it.mode==="hq"?view.mode==="hq":(view.mode==="store"&&view.storeId===it.id);
+    return `<button class="store-item ${on?'on':''}" onclick="pickView('${it.mode}',${it.id||null})"><span>${esc(it.label)}</span>${on?'<span>✓</span>':''}</button>`;
+  }).join("");
+}
+function pickView(mode,id){view={mode,storeId:mode==="hq"?view.storeId:id};$("modal").classList.remove("on");render();}
+
+/* ===== ホーム ===== */
+function renderHome(){
+  let h=`<div class="card"><div class="hello">${ME.role==="hq"&&view.mode==="hq"?"本部のみなさん、おつかれさまです":esc(storeName(view.mode==="hq"?ME.store_id:view.storeId))+" おつかれさまです"}
+    <small>${new Date().getMonth()+1}月${new Date().getDate()}日（${wdJa[new Date().getDay()]}）</small></div></div>`;
+  h+=`<div class="sec-h"><span class="dot"></span>本部からのお知らせ</div><div class="card">`;
+  h+= NOTICES.length? NOTICES.map(n=>`<div class="notice"><span class="nd">${(n.date||"").slice(5)}</span><span>${esc(n.text)}</span></div>`).join("") : `<div class="empty">お知らせはありません</div>`;
+  h+=`</div>`;
+  if(view.mode==="hq"){
+    h+=`<div class="sec-h"><span class="dot"></span>各店の今の状況</div><div class="card">`;
+    STORES.forEach(s=>{const a=achievement(s.id);h+=`<div class="store-row"><div class="sr-name">${esc(s.name)}</div><div class="sr-bar"><div class="bar"><i style="width:${a.pct}%"></i></div></div><div class="sr-pct">${a.pct}%</div></div>`;});
+    h+=`</div>`;
+  }else{
+    const sid=view.storeId;const due=TASKS.filter(t=>t.store_id===sid&&(dueState(t)==="over"||dueState(t)==="soon"));
+    h+=`<div class="sec-h"><span class="dot"></span>今日やること</div><div class="card">`;
+    h+= due.length? due.map(taskRow).join("") : `<div class="empty">今日が期限のタスクはありません 👍</div>`;
+    h+=`</div>`;
+  }
+  return h;
+}
+
+/* ===== タスク ===== */
+function renderTask(){ return view.mode==="hq"?renderTaskHQ():renderTaskStore(view.storeId); }
+function renderTaskStore(sid){
+  const a=achievement(sid),arr=TASKS.filter(t=>t.store_id===sid);
+  const remind=arr.filter(t=>dueState(t)==="over"||dueState(t)==="soon").sort((x,y)=>daysBetween(todayStr(),nextDue(x))-daysBetween(todayStr(),nextDue(y)));
+  const cats=[...new Set(arr.map(t=>t.category))];
+  let h=`<div class="card"><div class="ach-top"><span class="ach-label">${esc(storeName(sid))}の達成度（今の周期）</span><span class="ach-count">${a.done} / ${a.total} 完了</span></div>
+    <div class="ach-pct">${a.pct}<span>%</span></div><div class="bar"><i style="width:${a.pct}%"></i></div></div>`;
+  h+=`<div class="sec-h"><span class="dot"></span>リマインド（期限が近い・過ぎたタスク）</div>`;
+  h+= remind.length? `<div class="card">`+remind.map(taskRow).join("")+`</div>` : `<div class="card"><div class="empty">期限が迫ったタスクはありません 👍</div></div>`;
+  h+=`<div class="sec-h"><span class="dot"></span>すべてのタスク（分野ごと）</div><div class="card">`;
+  cats.forEach(c=>{h+=`<div class="grp-title">▪ ${esc(c)}</div>`+arr.filter(t=>t.category===c).map(taskRow).join("");});
+  h+=`</div><button class="btn-grad" onclick="openTaskForm()">＋ タスクを追加</button>`;
+  return h;
+}
+function taskRow(t){
+  const done=isDone(t),st=dueState(t);let pc="due-ok",pill=dueText(t);
+  if(done){pc="done-tag";pill="✓ 完了ずみ";}else if(st==="over")pc="due-over";else if(st==="soon")pc="due-soon";
+  const canEdit = ME.role==="hq" ? false : (t.scope==="single"); // 店長は自店の単店タスクのみ編集
+  return `<div class="task ${done?'done':''}"><button class="check ${done?'done':''}" onclick="toggleDone('${t.id}')">✓</button>
+    <div class="t-body"><div class="t-name">${esc(t.name)}</div><div class="t-meta">
+      <span class="pill">${freqText(t)}</span><span class="pill ${pc}">${pill}</span>${t.scope==="all"?'<span class="pill scope-all">全店共通</span>':''}</div></div>
+    ${canEdit?`<button class="t-edit" onclick="openTaskForm('${t.id}')">✎</button>`:''}</div>`;
+}
+function renderTaskHQ(){
+  const data=STORES.map(s=>({s,...achievement(s.id)}));const max=Math.max(...data.map(d=>d.pct)),min=Math.min(...data.map(d=>d.pct));
+  let h=`<div class="card"><div class="ach-label">本部ダッシュボード｜各店の達成度くらべ</div>`;
+  data.forEach(d=>{let tag="";if(d.pct===max&&d.pct!==min)tag=`<span class="pill done-tag">トップ</span>`;else if(d.pct===min&&d.pct!==max)tag=`<span class="pill due-over">要フォロー</span>`;
+    h+=`<div class="store-row"><div class="sr-name">${esc(d.s.name)}</div><div class="sr-bar"><div class="bar"><i style="width:${d.pct}%"></i></div><div class="t-meta" style="margin-top:4px">${d.done}/${d.total} 完了 ${tag}</div></div><div class="sr-pct">${d.pct}%</div></div>`;});
+  h+=`</div>`;
+  const common=TASKS.filter(t=>t.scope==="all"&&t.store_id===STORES[0]?.id);
+  h+=`<div class="sec-h"><span class="dot"></span>本部からタスクを配る・管理する</div><div class="card">`;
+  h+=`<div class="grp-title">▪ 全店共通のタスク（${common.length}件）</div>`;
+  h+= common.length? common.map(t=>hqTaskRow(t,"全店共通","scope-all")).join("") : `<div class="empty">まだありません</div>`;
+  STORES.forEach(s=>{const sg=TASKS.filter(t=>t.scope==="single"&&t.store_id===s.id);if(sg.length){h+=`<div class="grp-title">▪ ${esc(s.name)} だけのタスク（${sg.length}件）</div>`+sg.map(t=>hqTaskRow(t,s.name,"scope-single")).join("");}});
+  h+=`</div><button class="btn-grad" onclick="openTaskForm()">＋ タスクを配る</button>`;
+  return h;
+}
+function hqTaskRow(t,badge,bc){
+  return `<div class="task"><div class="t-body"><div class="t-name">${esc(t.name)}</div><div class="t-meta"><span class="pill">${esc(t.category||"")}</span><span class="pill">${freqText(t)}</span><span class="pill ${bc}">${badge}</span></div></div>
+    <button class="t-edit" onclick="openTaskForm('${t.id}')">✎</button></div>`;
+}
+
+/* ===== 完了トグル（クラウド更新） ===== */
+async function toggleDone(id){
+  const t=TASKS.find(x=>x.id===id);if(!t)return;
+  const k=cycleKey(t);const arr=(t.completions||[]).slice();const i=arr.indexOf(k);
+  if(i>=0)arr.splice(i,1);else arr.push(k);
+  t.completions=arr;render(); // 楽観的更新
+  const {error}=await sb.from("tasks").update({completions:arr}).eq("id",id);
+  if(error){alert("保存に失敗しました："+error.message);await loadData();render();}
+}
+
+/* ===== タスク追加・編集フォーム ===== */
+let tEdit=null,freqType="daily",scopeType="all";
+function openTaskForm(id){
+  tEdit=id?TASKS.find(t=>t.id===id):null;freqType=tEdit?tEdit.freq:"daily";scopeType="all";
+  const isHQ=ME.role==="hq"&&view.mode==="hq";
+  let h=`<h2>${id?"タスクを編集":(isHQ?"タスクを配る":"タスクを追加")}</h2>`;
+  if(isHQ&&!id){
+    h+=`<label>どの店に配る？</label><div class="seg" id="scopeSeg"><button data-s="all" class="on" onclick="setScope('all')">全店共通</button><button data-s="single" onclick="setScope('single')">店舗を選ぶ</button></div>
+      <div id="storeChecks" class="seg" style="display:none;margin-top:10px">${STORES.map(s=>`<button data-id="${s.id}" onclick="this.classList.toggle('on')">${esc(s.name)}</button>`).join("")}</div>`;
+  }else if(id&&tEdit){
+    h+=`<p class="scope-note">${tEdit.scope==="all"?"このタスクは【全店共通】です。変更・削除すると全店に反映されます。":"このタスクは【"+esc(storeName(tEdit.store_id))+"】だけのタスクです。"}</p>`;
+  }
+  h+=`<label>分野</label><select id="fCat">${["衛生","在庫","設備","売上","ヒト","販促","手続き","部門タスク","特命タスク"].map(c=>`<option ${tEdit&&tEdit.category===c?"selected":""}>${c}</option>`).join("")}</select>
+    <label>タスク名</label><input type="text" id="fName" value="${tEdit?esc(tEdit.name):""}" placeholder="例：厨房清掃チェック">
+    <label>頻度</label><div class="seg" id="freqSeg">
+      ${[["daily","毎日"],["weekly","毎週"],["monthlyDay","毎月（日）"],["monthlyNth","毎月（第N曜）"],["once","単発"]].map(f=>`<button data-f="${f[0]}" class="${freqType===f[0]?'on':''}" onclick="setFreq('${f[0]}')">${f[1]}</button>`).join("")}</div>
+    <div class="sub" id="subWeekly" style="display:none"><label>何曜日</label><select id="fWeekday">${wdJa.map((w,i)=>`<option value="${i}" ${tEdit&&tEdit.weekday===i?"selected":""}>毎週${w}曜</option>`).join("")}</select></div>
+    <div class="sub" id="subMonthlyDay" style="display:none"><label>毎月 何日</label><select id="fDay">${Array.from({length:31},(_,i)=>`<option value="${i+1}" ${tEdit&&tEdit.day===i+1?"selected":""}>${i+1}日</option>`).join("")}</select></div>
+    <div class="sub" id="subMonthlyNth" style="display:none"><label>第何週の何曜</label><div style="display:flex;gap:8px">
+      <select id="fNth" style="flex:1">${[1,2,3,4].map(n=>`<option value="${n}" ${tEdit&&tEdit.nth===n?"selected":""}>第${n}</option>`).join("")}</select>
+      <select id="fNthW" style="flex:1">${wdJa.map((w,i)=>`<option value="${i}" ${tEdit&&tEdit.nth_weekday===i?"selected":""}>${w}曜</option>`).join("")}</select></div></div>
+    <div class="sub" id="subOnce" style="display:none"><label>いつまでに</label><input type="date" id="fOnce" value="${tEdit&&tEdit.once_date?tEdit.once_date:todayStr()}"></div>
+    <div class="m-actions"><button class="btn-ghost" onclick="closeModal()">やめる</button><button class="btn-grad" onclick="saveTask()">保存する</button></div>
+    ${id?`<button class="btn-del" onclick="deleteTask()">このタスクを削除する</button>`:""}`;
+  $("modalBody").innerHTML=h;$("modal").classList.add("on");setFreq(freqType);
+}
+function setScope(s){scopeType=s;document.querySelectorAll("#scopeSeg button").forEach(b=>b.className=b.dataset.s===s?"on":"");$("storeChecks").style.display=s==="single"?"flex":"none";}
+function setFreq(f){freqType=f;document.querySelectorAll("#freqSeg button").forEach(b=>b.className=b.dataset.f===f?"on":"");
+  $("subWeekly").style.display=f==="weekly"?"block":"none";$("subMonthlyDay").style.display=f==="monthlyDay"?"block":"none";
+  $("subMonthlyNth").style.display=f==="monthlyNth"?"block":"none";$("subOnce").style.display=f==="once"?"block":"none";}
+function closeModal(){$("modal").classList.remove("on");}
+function fields(){return{category:$("fCat").value,name:$("fName").value.trim(),freq:freqType,
+  weekday:$("fWeekday")?Number($("fWeekday").value):null,day:$("fDay")?Number($("fDay").value):null,
+  nth:$("fNth")?Number($("fNth").value):null,nth_weekday:$("fNthW")?Number($("fNthW").value):null,
+  once_date:freqType==="once"&&$("fOnce")?$("fOnce").value:null};}
+async function saveTask(){
+  const f=fields();if(!f.name){alert("タスク名を入れてください");return;}
+  let err=null;
+  if(tEdit){
+    if(tEdit.scope==="all") ({error:err}=await sb.from("tasks").update(f).eq("group_id",tEdit.group_id));
+    else ({error:err}=await sb.from("tasks").update(f).eq("id",tEdit.id));
+  }else if(ME.role==="hq"&&view.mode==="hq"&&scopeType==="all"){
+    const gid="g"+Date.now();
+    const rows=STORES.map(s=>({store_id:s.id,group_id:gid,scope:"all",...f,completions:[]}));
+    ({error:err}=await sb.from("tasks").insert(rows));
+  }else if(ME.role==="hq"&&view.mode==="hq"&&scopeType==="single"){
+    const ids=[...document.querySelectorAll("#storeChecks button.on")].map(b=>Number(b.dataset.id));
+    if(!ids.length){alert("配る店舗を選んでください");return;}
+    const rows=ids.map(sid=>({store_id:sid,group_id:"g"+Date.now()+sid,scope:"single",...f,completions:[]}));
+    ({error:err}=await sb.from("tasks").insert(rows));
+  }else{
+    const sid=view.mode==="store"?view.storeId:ME.store_id;
+    ({error:err}=await sb.from("tasks").insert([{store_id:sid,group_id:"g"+Date.now(),scope:"single",...f,completions:[]}]));
+  }
+  if(err){alert("保存に失敗しました："+err.message);return;}
+  closeModal();await loadData();render();
+}
+async function deleteTask(){
+  if(tEdit.scope==="all"){if(!confirm("【全店共通】です。全店から削除します。よろしいですか？"))return;await sb.from("tasks").delete().eq("group_id",tEdit.group_id);}
+  else{if(!confirm("このタスクを削除します。よろしいですか？"))return;await sb.from("tasks").delete().eq("id",tEdit.id);}
+  closeModal();await loadData();render();
+}
+$("modal").addEventListener("click",e=>{if(e.target.id==="modal")closeModal();});
+
+boot();
+</script>
+</body>
+</html>
